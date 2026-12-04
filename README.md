@@ -42,13 +42,13 @@ results and a `MANIFEST.csv` of its sources, and each release's reports are in
 | File | Variable | Size |
 |---|---|---|
 | `Cascade_new_full_census_2023_UA.mat` | `new_full_census_2020` | 85,529 x 7 `double` |
-| `Cascade_new_full_census_2020.mat` | `new_full_census_2020` | 85,529 x 4 `double` |
 | `cell_urbanarea_census_data_2020_2023.mat` | `cell_ua_census_data_2020` | 2,633 x 14 `cell` |
 | `cell_pea_census_data_2020_2023.mat` | `cell_pea_census_data_2020` | 416 x 10 `cell` |
 | `census_2020_tracts.csv` | | Tract array as text |
 
-The file names keep `2023` so existing `load` calls work. The data comes from
-the 2026 TIGER/Line release, which carries the 2020 Census counts.
+The file names keep `2023` so existing `load` calls work. The folder name
+(`tiger2023`, `tiger2026`) gives the TIGER/Line release; every release carries
+the 2020 Census counts.
 
 ### Tract array (`Cascade_new_full_census_2023_UA.mat`)
 
@@ -62,7 +62,6 @@ the 2026 TIGER/Line release, which carries the 2020 Census counts.
 | 6 | *New.* PEA number |
 | 7 | *New.* Urban population: population of the tract's blocks that are in any urban area |
 
-`Cascade_new_full_census_2020.mat` holds columns 1-4.
 
 ### Urban area cell
 
@@ -150,30 +149,53 @@ test zone. An independent Python reimplementation in
 
 ## Changes from the legacy Census_Functions files
 
-Per-tract differences are in
-[`reports/tiger2026/legacy_comparison_tracts.csv`](reports/tiger2026/legacy_comparison_tracts.csv),
-with a summary in [`reports/tiger2026/legacy_comparison.md`](reports/tiger2026/legacy_comparison.md).
-Regenerate both with `init_compare_legacy_rev1`.
+The legacy files were built from the TIGER/Line 2023 release.
 
-Run with the same TIGER/Line 2023 files as the legacy build
-(`init_reproduce_legacy_2023_rev1`), the code reproduces the legacy files
-exactly except for the three intended fixes below (2020 file populations,
-520 PEA tracts, two Connecticut water tracts). See
-[`reports/tiger2023/legacy_reproduction.md`](reports/tiger2023/legacy_reproduction.md).
-To build from another release, pass the year as the third argument of
-`census_config_rev1`.
+### Tract array: `data/tiger2023/` compared with the legacy file
 
+Checked on 2026-12-04 against the current Census_Functions files on GitHub.
 
-- `Cascade_new_full_census_2020.mat` had tract populations assigned to the
-  wrong tracts (about 73 million people). It now equals columns 1-4 of the
-  UA file, which was already correct.
-- The PEA cell placed tracts by testing their center against the PEA polygon,
-  which left 520 coastal and island tracts (492,278 people) out. Tracts are
-  now assigned by county, so the PEA populations sum to the national total.
-- Internal points come from the 2026 TIGER/Line release; about 20,000 tracts
-  moved slightly from the 2023 release.
-- Two Connecticut water tracts with repeated tract codes now get their own
-  blocks.
+Compared with the legacy `Cascade_new_full_census_2023_UA.mat`:
+
+| Column | Result |
+|---|---|
+| 1. GEOID, and row order | Identical (85,529 tracts) |
+| 2-3. Center latitude and longitude | Identical |
+| 4. Population | Identical |
+| 5. Urban area code | Identical except two tracts (see below) |
+| 6-7. PEA number, urban population | New columns |
+
+Two Connecticut water tracts, `09120990000` and `09170990000`, share a
+tract code. The legacy code gave the New Haven urban area (UACE 62407) to
+the wrong one. Both tracts have zero population, so no population total
+changes.
+
+### Tract array: `data/tiger2026/` compared with the legacy file
+
+- Same tracts and populations as `data/tiger2023/`.
+- Center points differ for 19,748 tracts because the 2026 release redraws
+  tract outlines more accurately: median shift 34 m, 95th percentile 908 m,
+  848 tracts more than 1 km, largest 37.6 km (Alaska).
+- Per-tract values:
+  [`reports/tiger2026/legacy_comparison_tracts.csv`](reports/tiger2026/legacy_comparison_tracts.csv),
+  with a summary in [`reports/tiger2026/legacy_comparison.md`](reports/tiger2026/legacy_comparison.md).
+  Regenerate both with `init_compare_legacy_rev1`.
+
+### Urban area and PEA cells (both releases)
+
+- Urban area cell: same urban areas in the same order as the legacy file. Only
+  the New Haven row differs, by the two water tracts above. Columns 10-14 are
+  new.
+- PEA cell: names, numbers, boundaries, and centroids match the legacy file.
+  The legacy file placed tracts by testing their center against the PEA
+  polygon, which left 520 coastal and island tracts (492,278 people) out.
+  Tracts are now assigned by county, so PEA populations sum to the national
+  total; every tract the legacy file did place is in the same PEA. Column 10
+  is new.
+
+The full 2023 comparison is in
+[`reports/tiger2023/legacy_reproduction.md`](reports/tiger2023/legacy_reproduction.md);
+regenerate it with `init_reproduce_legacy_2023_rev1`.
 
 ## Sources
 
