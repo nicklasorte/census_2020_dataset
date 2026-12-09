@@ -234,3 +234,40 @@ for fips = ["11", "09"]
     verifyEqual(tc, [up.LAT up.LON], [ref.LAT ref.LON], "AbsTol", 1e-9);
 end
 end
+
+%%%%%%%%%% Tract + PEA CSV (2023)
+function testTractPeaCsv2023(tc)
+% census_2020_tracts_pea_rev1.csv must agree with the 2023 .mat files, tract by tract.
+d = tc.TestData.d2023;
+exp = tc.TestData.cfg2023.expected;
+t = readtable(fullfile(tc.TestData.cfg2023.data_folder, "census_2020_tracts_pea_rev1.csv"), ...
+    "TextType", "string", "VariableNamingRule", "preserve", ...
+    "ReadVariableNames", true, "Delimiter", ",", ...
+    "VariableTypes", ["string" "double" "double" "double" "double" "string" "double" "double"]);
+verifyEqual(tc, string(t.Properties.VariableNames), ...
+    ["GEOID" "LAT" "LON" "POP" "PEA_NUM" "PEA_NAME" "UACE" "URBAN_POP"]);
+verifyEqual(tc, height(t), size(d.F2, 1));
+verifyEqual(tc, strlength(t.GEOID), 11 * ones(height(t), 1));      % leading zeros kept
+verifyEqual(tc, sum(t.POP), exp.pop_total);
+verifyEqual(tc, str2double(t.GEOID), d.F2(:, 1));                  % same order as the .mat file
+verifyEqual(tc, [t.LAT t.LON t.POP], d.F2(:, 2:4), "AbsTol", 1e-6); % CSV rounds to 7 decimals
+verifyEqual(tc, t.PEA_NUM, d.F2(:, 6));
+verifyEqual(tc, t.URBAN_POP, d.F2(:, 7));
+verifyEqual(tc, fillmissing(t.UACE, "constant", 0), fillmissing(d.F2(:, 5), "constant", 0));
+verifyFalse(tc, any(ismissing(t.PEA_NAME)));
+% one name per PEA number, and PEA_NUM agrees with the PEA cell
+[u, ~, g] = unique(t.PEA_NUM);
+verifyEqual(tc, accumarray(g, double(grp_nunique(t.PEA_NAME, g)), [], @max), ones(numel(u), 1));
+pea_geoid = vertcat(d.pea{:, 6});
+[tf, loc] = ismember(pea_geoid, d.F2(:, 1));
+verifyTrue(tc, all(tf));
+pea_num_cell = cell2mat(arrayfun(@(i) repmat(d.pea{i, 2}, size(d.pea{i, 6}, 1), 1), (1:size(d.pea, 1))', "UniformOutput", false));
+verifyEqual(tc, t.PEA_NUM(loc), pea_num_cell);
+end
+
+function n = grp_nunique(names, g)
+n = zeros(max(g), 1);
+for k = 1:max(g)
+    n(k) = numel(unique(names(g == k)));
+end
+end
