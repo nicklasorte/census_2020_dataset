@@ -258,7 +258,7 @@ verifyEqual(tc, fillmissing(t.UACE, "constant", 0), fillmissing(d.F2(:, 5), "con
 verifyFalse(tc, any(ismissing(t.PEA_NAME)));
 % one name per PEA number, and PEA_NUM agrees with the PEA cell
 [u, ~, g] = unique(t.PEA_NUM);
-verifyEqual(tc, accumarray(g, double(grp_nunique(t.PEA_NAME, g)), [], @max), ones(numel(u), 1));
+verifyEqual(tc, grp_nunique(t.PEA_NAME, g), ones(numel(u), 1));
 pea_geoid = vertcat(d.pea{:, 6});
 [tf, loc] = ismember(pea_geoid, d.F2(:, 1));
 verifyTrue(tc, all(tf));
