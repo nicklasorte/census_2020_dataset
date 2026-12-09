@@ -240,10 +240,11 @@ function testTractPeaCsv2023(tc)
 % census_2020_tracts_pea_rev1.csv must agree with the 2023 .mat files, tract by tract.
 d = tc.TestData.d2023;
 exp = tc.TestData.cfg2023.expected;
-t = readtable(fullfile(tc.TestData.cfg2023.data_folder, "census_2020_tracts_pea_rev1.csv"), ...
-    "TextType", "string", "VariableNamingRule", "preserve", ...
-    "ReadVariableNames", true, "Delimiter", ",", ...
-    "VariableTypes", ["string" "double" "double" "double" "double" "string" "double" "double"]);
+csv_file = fullfile(tc.TestData.cfg2023.data_folder, "census_2020_tracts_pea_rev1.csv");
+opts = detectImportOptions(csv_file);
+opts = setvartype(opts, ["GEOID" "PEA_NAME"], "string");   % keep leading zeros in GEOID
+opts = setvartype(opts, ["LAT" "LON" "POP" "PEA_NUM" "UACE" "URBAN_POP"], "double");
+t = readtable(csv_file, opts);
 verifyEqual(tc, string(t.Properties.VariableNames), ...
     ["GEOID" "LAT" "LON" "POP" "PEA_NUM" "PEA_NAME" "UACE" "URBAN_POP"]);
 verifyEqual(tc, height(t), size(d.F2, 1));
